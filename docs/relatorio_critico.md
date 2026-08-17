@@ -32,7 +32,7 @@ relatório já identificava a causa raiz do problema da regressão: o desemprego
 era 11,06%, contra 7,40% no teste (2023-2024), um gap de 3,66 p.p. que reflete mudança estrutural real
 (reforma trabalhista de 2017, Auxílio Emergencial, economia de plataformas) — não um bug do modelo.
 
-## O que esta reconstrução testou
+## Tentativas de melhoria testadas
 
 A versão publicada neste repositório recalculou os três modelos localmente (fora do Databricks, sem
 PySpark) e testou, com números reais, as melhorias que o relatório original já mapeava como próximos
@@ -54,10 +54,10 @@ Nenhuma dessas tentativas produziu um modelo "consertado" no sentido de bater me
 Silhouette. O valor da reconstrução está em **testar, com números reais, as hipóteses de melhoria que já
 tinham sido identificadas** — e reportar honestamente quando elas não se confirmam.
 
-## Checagens de robustez adicionais (feitas durante a revisão deste repositório)
+## Checagens de robustez
 
-Antes de publicar, verificamos alguns pontos que uma primeira versão deste README deixava como afirmação
-não checada:
+Diferente da seção anterior (tentativas de mudar a metodologia para melhorar um resultado), estas são
+checagens de solidez do que já estava construído — sem alterar nenhum modelo:
 
 - **O K-Means depende da seed?** Testamos 7 seeds diferentes (0, 1, 7, 42, 99, 123, 2024) — Silhouette e
   ARI idênticos em todas. A comparação PCA vs. sem PCA não é ruído de inicialização.
@@ -69,10 +69,10 @@ não checada:
   isolado em 2025-Q3 (previu +2,2%, real +0,1%) — ver README e notebook, seção 5.
 - **`requirements.txt` funciona do zero?** Testado numa venv nova, isolada do ambiente de desenvolvimento
   — instalação limpa e execução completa do notebook sem erros.
-- **A paleta de cores dos gráficos é segura para daltonismo?** O validador oficial da skill de dataviz
-  requer `node`, indisponível neste ambiente. Como alternativa, simulamos deuteranopia e protanopia
-  diretamente nas imagens já geradas (gráficos de 3 séries) — as 3 cores permaneceram distinguíveis nas
-  duas simulações.
+- **A paleta de cores dos gráficos é segura para daltonismo?** O validador de referência exige `node`,
+  não disponível durante o desenvolvimento deste projeto. Como alternativa, simulamos deuteranopia e
+  protanopia diretamente nas imagens já geradas (gráficos de 3 séries) — as 3 cores permaneceram
+  distinguíveis nas duas simulações.
 - **O pico do Índice de Miséria mudou de 2021-Q2 para 2021-Q3** nesta reconstrução. Investigamos a causa
   (ver README, seção Limitações) — não é um bug identificável no pipeline, e os valores mensais de IPCA
   batem com a série histórica oficial; a hipótese mais provável é uso de fallback sintético em algum mês
