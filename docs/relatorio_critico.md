@@ -77,6 +77,15 @@ checagens de solidez do que já estava construído — sem alterar nenhum modelo
   (ver README, seção Limitações) — não é um bug identificável no pipeline, e os valores mensais de IPCA
   batem com a série histórica oficial; a hipótese mais provável é uso de fallback sintético em algum mês
   específico na versão original, não confirmável sem os logs de execução do hackathon.
+- **Varredura de outliers no CSV setorial**: além da checagem pontual de plausibilidade (câmbio/commodities
+  em 2016, varejo em 2020), fizemos uma varredura sistemática dos 5 valores mais extremos de cada métrica
+  em todo o CSV — não só nos pontos que já esperávamos encontrar algo. Isso achou uma anomalia real:
+  `margem_liq_setor_pct` de 50,01% para Varejo em 2020-Q3, muito acima de qualquer outro trimestre da
+  série (~10% no máximo). Os resultados reais publicados por Magazine Luiza (lucro de R$ 206 milhões
+  sobre R$ 8,3 bilhões de receita, margem ≈ 2,5%) e Lojas Renner (prejuízo de R$ 82,9 milhões) no mesmo
+  trimestre não sustentam esse número — é quase certamente um erro de dado herdado da coleta original,
+  não corrigido nesta reconstrução por falta de acesso à fonte primária. Documentado no README; não afeta
+  a métrica usada no achado central (ROA, não margem).
 
 ## Nota sobre esta reconstrução
 

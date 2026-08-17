@@ -121,6 +121,15 @@ simples dessas variáveis — regularizada ou não — captura essa mudança.
   período em que petróleo e minério de ferro atingiram juntos suas mínimas históricas da década — e ROA do
   varejo caindo a quase zero no 2020-Q2 (lockdown) seguido de forte recuperação no 2020-Q3 (retomada do
   e-commerce). Os padrões batem com a história conhecida; os valores exatos, não conferimos linha a linha.
+- **Anomalia confirmada nos dados setoriais**: essa mesma varredura encontrou `margem_liq_setor_pct` de
+  **50,01%** para Varejo em 2020-Q3 — um valor estruturalmente improvável para o setor (nenhum outro
+  trimestre da série passa de ~10%). Os resultados reais publicados pelas duas empresas nesse trimestre
+  não sustentam esse número: a Magazine Luiza reportou lucro líquido de R$ 206 milhões sobre receita de
+  R$ 8,3 bilhões (margem ≈ 2,5%), e a Lojas Renner reportou **prejuízo** de R$ 82,9 milhões no mesmo
+  trimestre — a soma das duas não chega perto de 50%. Não alteramos o valor no CSV (não temos a fonte
+  primária para saber qual seria o número correto), mas é quase certamente um erro de dado herdado da
+  coleta original do hackathon. Não afeta nenhuma conclusão deste README — a métrica usada no "achado
+  central" é ROA, não margem, e o ROA de Varejo em 2020-Q3 (3,00%) é consistente com os resultados reais.
 - Margem líquida não está disponível para o setor Financeiro na base de origem (bancos têm estrutura de
   receita não diretamente comparável a margem sobre vendas — deixado em branco, não estimado).
 - PIB trimestral, desemprego, formalização e distribuição de renda usam séries ancoradas, não busca ao
