@@ -75,10 +75,12 @@ trimestres à frente exigiria um modelo cambial próprio. Previsão final: **~1,
 por trimestre em 2025–2026** (consistente com um "novo normal" mais lento que o pré-2014).
 
 **Validação contra a realidade**: como este projeto está sendo reconstruído em 2026, o PIB real de
-2025–2026 já existe — buscamos os 5 trimestres disponíveis na mesma API IBGE SIDRA que o relatório
-original considerou inviável, e comparamos com a previsão. MAE de **0,88 p.p.** (melhor que o holdout
-interno de 1,20 p.p.), acertando a direção em 4 dos 5 trimestres — mas errando feio em 2025-Q3 (previu
-+2,2%, real foi +0,1%), a limitação esperada de um modelo que não incorpora choques não vistos no treino.
+2025–2026 já existe — buscamos os trimestres disponíveis na mesma API IBGE SIDRA que o relatório
+original considerou inviável, e comparamos com a previsão (5 trimestres no momento desta análise; o
+código busca ao vivo, então rodar de novo mais adiante traz mais pontos e pode mudar os números). MAE de
+**0,88 p.p.** (melhor que o holdout interno de 1,20 p.p.), acertando a direção em 4 dos 5 trimestres —
+mas errando feio em 2025-Q3 (previu +2,2%, real foi +0,1%), a limitação esperada de um modelo que não
+incorpora choques não vistos no treino.
 
 ### K-Means — regimes econômicos
 A versão original clusterizava direto as 4 features padronizadas e reportava Silhouette 0.40, com o
