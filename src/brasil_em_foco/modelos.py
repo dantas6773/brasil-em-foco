@@ -76,6 +76,57 @@ def treinar_prophet_pib(df_gold: pd.DataFrame, changepoint_prior_scale: float) -
     }
 
 
+def testar_prophet_com_regressores(df_gold: pd.DataFrame, changepoint_prior_scale: float = 0.2) -> dict:
+    """Experimento: Prophet com câmbio e juros real como regressores externos,
+    avaliado no mesmo holdout (2023-2024). Só é possível para o holdout porque
+    os valores reais de câmbio/juros desse período já são conhecidos — para uma
+    previsão real de 2025-2026 seria necessário projetar essas variáveis
+    também, o que está fora do escopo deste projeto (ver README)."""
+    from prophet import Prophet
+
+    cols = ["data_referencia", "pib_var_pct_trim", "cambio_brl_usd", "juros_real_pct"]
+    ts = df_gold[cols].dropna().rename(
+        columns={"data_referencia": "ds", "pib_var_pct_trim": "y"}
+    ).sort_values("ds").reset_index(drop=True)
+
+    treino = ts.iloc[:-HOLDOUT_TRIMESTRES]
+    teste = ts.iloc[-HOLDOUT_TRIMESTRES:]
+
+    m = Prophet(changepoint_prior_scale=changepoint_prior_scale, interval_width=0.8)
+    m.add_regressor("cambio_brl_usd")
+    m.add_regressor("juros_real_pct")
+    m.fit(treino)
+    forecast = m.predict(teste[["ds", "cambio_brl_usd", "juros_real_pct"]])
+
+    mae = mean_absolute_error(teste["y"], forecast["yhat"])
+    rmse = mean_squared_error(teste["y"], forecast["yhat"]) ** 0.5
+    return {"holdout_mae": mae, "holdout_rmse": rmse}
+
+
+def validar_forecast_vs_real(previsao_futura: pd.DataFrame, pib_real: pd.DataFrame) -> dict:
+    """Compara a previsão do Prophet com o PIB que realmente aconteceu, usando
+    dados IBGE que só existem porque este projeto está sendo reconstruído em
+    2026 — a equipe original, em maio de 2026, não tinha como fazer essa
+    checagem. `pib_real` vem de `ingestao.fetch_pib_var_trim_real`.
+    """
+    fut = previsao_futura.copy()
+    fut["periodo"] = fut["ds"].dt.to_period("Q").astype(str).str.replace("Q", "-Q")
+    comparado = fut.merge(pib_real[["periodo", "pib_var_pct_trim_real"]], on="periodo", how="inner")
+    if comparado.empty:
+        return {"n_trimestres": 0}
+
+    mae = mean_absolute_error(comparado["pib_var_pct_trim_real"], comparado["yhat"])
+    rmse = mean_squared_error(comparado["pib_var_pct_trim_real"], comparado["yhat"]) ** 0.5
+    return {
+        "n_trimestres": len(comparado),
+        "mae": mae,
+        "rmse": rmse,
+        "tabela": comparado[["periodo", "yhat", "pib_var_pct_trim_real"]].rename(
+            columns={"yhat": "previsto", "pib_var_pct_trim_real": "real"}
+        ),
+    }
+
+
 # ─────────────────────────────────────────────────────────────────────────
 # 2. K-Means — regimes econômicos
 # ─────────────────────────────────────────────────────────────────────────

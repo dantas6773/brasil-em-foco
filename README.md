@@ -69,17 +69,24 @@ crítico da equipe usando um **holdout real** (treino até 2022, teste 2023-2024
 cruzada. O erro não mudou (MAE ≈ 1,20 p.p. em toda a faixa) — e a razão é mensurável: o maior ajuste de
 tendência (`delta`) em qualquer changepoint testado ficou na casa de 1e-4 ou menor, ou seja, o mecanismo
 de changepoints está essencialmente inativo nessa faixa para uma série curta e ruidosa de 44 pontos.
-Um teste à parte, adicionando câmbio e juros real como regressores externos, reduziu o RMSE do holdout em
-~9% — não adotado na previsão final pois projetar essas variáveis 8 trimestres à frente exigiria um
-modelo cambial próprio. Previsão final: **~1,17% de crescimento do PIB por trimestre em 2025–2026**
-(consistente com um "novo normal" mais lento que o pré-2014).
+Um teste à parte, adicionando câmbio e juros real como regressores externos (`modelos.testar_prophet_com_regressores`),
+reduziu o RMSE do holdout em ~9% — não adotado na previsão final pois projetar essas variáveis 8
+trimestres à frente exigiria um modelo cambial próprio. Previsão final: **~1,17% de crescimento do PIB
+por trimestre em 2025–2026** (consistente com um "novo normal" mais lento que o pré-2014).
+
+**Validação contra a realidade**: como este projeto está sendo reconstruído em 2026, o PIB real de
+2025–2026 já existe — buscamos os 5 trimestres disponíveis na mesma API IBGE SIDRA que o relatório
+original considerou inviável, e comparamos com a previsão. MAE de **0,88 p.p.** (melhor que o holdout
+interno de 1,20 p.p.), acertando a direção em 4 dos 5 trimestres — mas errando feio em 2025-Q3 (previu
++2,2%, real foi +0,1%), a limitação esperada de um modelo que não incorpora choques não vistos no treino.
 
 ### K-Means — regimes econômicos
 A versão original clusterizava direto as 4 features padronizadas e reportava Silhouette 0.40, com o
 problema de agrupar 2014 no mesmo cluster que 2020. Testamos **PCA antes do K-Means**: Silhouette
 melhorou de 0,436 para 0,520, mas o alinhamento com os períodos de choque reais (Adjusted Rand Index)
-**piorou** de 0,229 para 0,196 — um trade-off real, reportado como está. Um achado interessante emergiu
-ao corrigir a rotulagem automática dos clusters (a primeira tentativa, por média de PIB, rotulava
+**piorou** de 0,229 para 0,196 — um trade-off real, reportado como está (testado em 7 seeds diferentes;
+o resultado é idêntico em todas — não é ruído de inicialização). Um achado interessante emergiu ao
+corrigir a rotulagem automática dos clusters (a primeira tentativa, por média de PIB, rotulava
 2020-Q3–2022-Q2 como "Crescimento Estável", quando na verdade é o regime de juros reais **negativos** e
 maior miséria da série): o algoritmo, sem qualquer instrução sobre a tese, separa o Brasil pré-2020
 (câmbio médio R$ 3,52) do pós-2022 (câmbio médio R$ 5,20) — evidência adicional da fratura estrutural.
@@ -98,12 +105,21 @@ simples dessas variáveis — regularizada ou não — captura essa mudança.
 
 - Sem acesso à API FactSet durante o hackathon original (restrição da conta institucional) — dados macro
   vieram do BCB/IBGE, dados setoriais do Fundamentus.
+- **Dados setoriais não auditados na fonte**: os cálculos em cima de `data/raw/setorial_roe_roa_margem.csv`
+  foram conferidos e batem com os números citados na documentação original do hackathon, mas a coleta em
+  si (Fundamentus → CSV) não foi reauditada nesta reconstrução — diferente do arquivo de EBITDA/Receita
+  do material original, que foi deliberadamente excluído por conter dados sintéticos assumidos para bancos.
 - Margem líquida não está disponível para o setor Financeiro na base de origem (bancos têm estrutura de
   receita não diretamente comparável a margem sobre vendas — deixado em branco, não estimado).
 - PIB trimestral, desemprego, formalização e distribuição de renda usam séries ancoradas, não busca ao
-  vivo (ver Metodologia).
+  vivo (ver Metodologia) — exceto na validação do Prophet contra o PIB real (seção acima), feita à parte.
+- O pico do Índice de Miséria desta reconstrução (2021-Q3, 22,2) diverge do relatório original (2021-Q2,
+  ~21,2). Investigamos: a metodologia de agregação é a mesma do prompt original, e os valores mensais de
+  IPCA batem com a série histórica oficial — o mais provável é uso de um valor de fallback sintético em
+  algum mês da versão original, mas não há como confirmar sem os logs de execução originais (detalhe no
+  notebook, seção 4).
 - K-Means não teve Silhouette e alinhamento histórico resolvidos simultaneamente por PCA — trade-off
-  real, não correção definitiva.
+  real, verificado como estável em 7 seeds diferentes, não correção definitiva.
 - Regressão do desemprego mantém R² de teste negativo mesmo após a tentativa de melhoria — o que é, como
   discutido, o próprio achado analítico do projeto.
 

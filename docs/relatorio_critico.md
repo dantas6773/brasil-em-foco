@@ -52,6 +52,29 @@ Nenhuma dessas tentativas produziu um modelo "consertado" no sentido de bater me
 Silhouette. O valor da reconstrução está em **testar, com números reais, as hipóteses de melhoria que já
 tinham sido identificadas** — e reportar honestamente quando elas não se confirmam.
 
+## Checagens de robustez adicionais (feitas durante a revisão deste repositório)
+
+Antes de publicar, verificamos alguns pontos que uma primeira versão deste README deixava como afirmação
+não checada:
+
+- **O K-Means depende da seed?** Testamos 7 seeds diferentes (0, 1, 7, 42, 99, 123, 2024) — Silhouette e
+  ARI idênticos em todas. A comparação PCA vs. sem PCA não é ruído de inicialização.
+- **A previsão do Prophet bateu com a realidade?** Como este projeto está sendo reconstruído em 2026,
+  buscamos o PIB real de 2025–2026 na API IBGE SIDRA (tabela 1621, série com ajuste sazonal) — a mesma
+  fonte que o hackathon original considerou inviável de integrar no prazo. MAE de 0,88 p.p. contra a
+  realidade, melhor que o holdout interno (1,20 p.p.), mas com um erro grande isolado em 2025-Q3
+  (previu +2,2%, real +0,1%) — ver README e notebook, seção 5.
+- **`requirements.txt` funciona do zero?** Testado numa venv nova, isolada do ambiente de desenvolvimento
+  — instalação limpa e execução completa do notebook sem erros.
+- **A paleta de cores dos gráficos é segura para daltonismo?** O validador oficial da skill de dataviz
+  requer `node`, indisponível neste ambiente. Como alternativa, simulamos deuteranopia e protanopia
+  diretamente nas imagens já geradas (gráficos de 3 séries) — as 3 cores permaneceram distinguíveis nas
+  duas simulações.
+- **O pico do Índice de Miséria mudou de 2021-Q2 para 2021-Q3** nesta reconstrução. Investigamos a causa
+  (ver README, seção Limitações) — não é um bug identificável no pipeline, e os valores mensais de IPCA
+  batem com a série histórica oficial; a hipótese mais provável é uso de fallback sintético em algum mês
+  específico na versão original, não confirmável sem os logs de execução do hackathon.
+
 ## Nota sobre esta reconstrução
 
 O dashboard Lakeview e o Genie Room do hackathon original não são portáveis para fora do Databricks — os

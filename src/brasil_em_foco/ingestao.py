@@ -289,6 +289,46 @@ def build_setor_externo() -> pd.DataFrame:
     return df
 
 
+def fetch_pib_var_trim_real(n_trimestres: int = 12) -> pd.DataFrame:
+    """Busca o PIB trimestral REAL via IBGE SIDRA (tabela 1621 — série encadeada
+    do índice de volume trimestral **com ajuste sazonal**) e calcula a variação %
+    vs. trimestre anterior — a mesma definição de `pib_var_pct_trim` usada na
+    tabela-âncora do pipeline principal.
+
+    Usado só para validação pós-hoc do forecast do Prophet — não faz parte do
+    pipeline principal, que usa a mesma tabela-âncora do notebook original (a
+    equipe original considerou o parsing dessa API "complexo demais" para o
+    prazo do hackathon; aqui foi viável porque o objetivo é só validar alguns
+    pontos recentes, não reconstruir a série inteira 2014-2024). Importante usar
+    a série **com ajuste sazonal** (tabela 1621, variável 584) — a versão sem
+    ajuste (tabela 1620, variável 583) tem um padrão sazonal de queda no 4º
+    trimestre que não é comparável à série usada para treinar o modelo.
+    """
+    url = f"https://apisidra.ibge.gov.br/values/t/1621/n1/all/v/584/p/last%20{n_trimestres}/c11255/90707"
+    try:
+        r = requests.get(url, timeout=20)
+        r.raise_for_status()
+        data = r.json()[1:]
+    except Exception:
+        return pd.DataFrame(columns=["periodo", "indice", "pib_var_pct_trim"])
+
+    trimestre_map = {"01": 1, "02": 2, "03": 3, "04": 4}
+    rows = []
+    for row in data:
+        codigo = row["D3C"]  # formato AAAAQQ, ex: "202502"
+        ano, tri = int(codigo[:4]), trimestre_map[codigo[4:]]
+        try:
+            valor = float(row["V"])
+        except (ValueError, TypeError):
+            continue
+        rows.append({"ano": ano, "trimestre": tri, "indice": valor})
+
+    df = pd.DataFrame(rows).sort_values(["ano", "trimestre"]).reset_index(drop=True)
+    df["periodo"] = df["ano"].astype(str) + "-Q" + df["trimestre"].astype(str)
+    df["pib_var_pct_trim_real"] = df["indice"].pct_change() * 100
+    return df.dropna(subset=["pib_var_pct_trim_real"])[["periodo", "ano", "trimestre", "indice", "pib_var_pct_trim_real"]]
+
+
 def ingestao_completa() -> dict[str, pd.DataFrame]:
     """Roda a ingestão completa e retorna as 4 tabelas raw."""
     return {
