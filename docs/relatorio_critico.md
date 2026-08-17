@@ -64,10 +64,9 @@ não checada:
 - **A previsão do Prophet bateu com a realidade?** Como este projeto está sendo reconstruído em 2026,
   buscamos o PIB real de 2025–2026 na API IBGE SIDRA (tabela 1621, série com ajuste sazonal) — a mesma
   fonte que o hackathon original considerou inviável de integrar no prazo. A busca é ao vivo (mais
-  trimestres aparecerão com o tempo); no momento desta análise, 5 trimestres estavam disponíveis, com
-  MAE de 0,88 p.p. contra a realidade, melhor que o holdout interno (1,20 p.p.), mas com um erro grande
-  isolado em 2025-Q3
-  (previu +2,2%, real +0,1%) — ver README e notebook, seção 5.
+  trimestres aparecerão com o tempo); no momento desta análise, 5 trimestres estavam disponíveis, com MAE
+  de 0,88 p.p. contra a realidade, melhor que o holdout interno (1,20 p.p.), mas com um erro grande
+  isolado em 2025-Q3 (previu +2,2%, real +0,1%) — ver README e notebook, seção 5.
 - **`requirements.txt` funciona do zero?** Testado numa venv nova, isolada do ambiente de desenvolvimento
   — instalação limpa e execução completa do notebook sem erros.
 - **A paleta de cores dos gráficos é segura para daltonismo?** O validador oficial da skill de dataviz
