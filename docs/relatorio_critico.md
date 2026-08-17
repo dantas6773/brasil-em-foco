@@ -41,8 +41,10 @@ passos:
 - **Prophet**: reduzir `changepoint_prior_scale` para a faixa 0,1–0,3, validado com holdout real em vez
   de validação cruzada. Resultado: **sem efeito mensurável** — descoberta adicional de que o mecanismo de
   changepoints está essencialmente inativo nessa faixa para esta série (ver README, seção Modelagem).
-- **K-Means**: PCA antes da clusterização. Resultado: Silhouette melhora (0,44 → 0,52), alinhamento com
-  os choques reais piora (ARI 0,23 → 0,20) — trade-off real, não uma correção limpa.
+- **K-Means**: PCA antes da clusterização. A réplica sem PCA já dá Silhouette 0,436, não os 0,40
+  originais — mesmo efeito de dado ao vivo vs. fallback do Índice de Miséria (uma das 4 features usadas
+  aqui). Com PCA: Silhouette melhora (0,436 → 0,520), alinhamento com os choques reais piora (ARI 0,23 →
+  0,20) — trade-off real, não uma correção limpa.
 - **Regressão**: Ridge + dummies de período de choque. Resultado: R² de treino melhora, R² de teste
   **piora** (-18,1 → -23,8) — a extrapolação para um regime "pós-choque" nunca visto no treino é
   literalmente impossível para este desenho de features, o que reforça — em vez de esconder — a

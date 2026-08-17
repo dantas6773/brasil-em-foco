@@ -82,7 +82,10 @@ interno de 1,20 p.p.), acertando a direção em 4 dos 5 trimestres — mas erran
 
 ### K-Means — regimes econômicos
 A versão original clusterizava direto as 4 features padronizadas e reportava Silhouette 0.40, com o
-problema de agrupar 2014 no mesmo cluster que 2020. Testamos **PCA antes do K-Means**: Silhouette
+problema de agrupar 2014 no mesmo cluster que 2020. A réplica desta reconstrução (mesmas 4 features, sem
+PCA) dá Silhouette 0,436 — não exatamente 0,40, pelo mesmo motivo já discutido no Índice de Miséria e na
+Regressão: uma das 4 features (Índice de Miséria) depende do IPCA buscado ao vivo, que diverge levemente
+dos valores usados na versão original em alguns meses. Testamos **PCA antes do K-Means**: Silhouette
 melhorou de 0,436 para 0,520, mas o alinhamento com os períodos de choque reais (Adjusted Rand Index)
 **piorou** de 0,229 para 0,196 — um trade-off real, reportado como está (testado em 7 seeds diferentes;
 o resultado é idêntico em todas — não é ruído de inicialização). Um achado interessante emergiu ao
@@ -94,9 +97,11 @@ maior miséria da série): o algoritmo, sem qualquer instrução sobre a tese, s
 ### Regressão Linear — desemprego
 O modelo original (`desemprego ~ PIB + Câmbio + Selic`) tinha R² de teste catastrófico (-22,5) por uma
 quebra estrutural real entre treino (2014-2022, desemprego médio 11,1%) e teste (2023-2024, média 7,4%).
-Testamos Ridge + dummies de período de choque — o R² de treino melhora (0,46 → 0,54), mas o de teste
-**piora** (-18,1 → -23,8): nenhum dos períodos de treino é rotulado "Período Normal pós-choque", então a
-dummy correspondente no teste ativa uma categoria sem exemplo equivalente no treino, e a extrapolação
+A réplica desta reconstrução, com os mesmos dados live-fetched das seções acima, dá R² de teste -18,1 —
+não exatamente -22,5, mas a mesma conclusão qualitativa. A partir dessa réplica, testamos Ridge + dummies
+de período de choque — o R² de treino melhora (0,46 → 0,54), mas o de teste **piora** (-18,1 → -23,8):
+nenhum dos períodos de treino é rotulado "Período Normal pós-choque", então a dummy correspondente no
+teste ativa uma categoria sem exemplo equivalente no treino, e a extrapolação
 piora. Essa é a mesma conclusão do relatório crítico original, agora testada e confirmada
 quantitativamente: **o mercado de trabalho de 2023-2024 mudou de forma estrutural**, e nenhuma combinação
 simples dessas variáveis — regularizada ou não — captura essa mudança.
