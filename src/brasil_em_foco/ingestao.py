@@ -170,6 +170,32 @@ CAMBIO_ANUAL_FALLBACK = {
 }
 
 
+def _merge_serie_mensal(
+    base: pd.DataFrame,
+    serie: pd.DataFrame,
+    col: str,
+    agg: str = "mean",
+    divisor: float = 1.0,
+    fallback_anual: dict[int, float] | None = None,
+) -> pd.DataFrame:
+    """Agrega uma série diária/mensal do BCB por (ano, mês) e mergeia em `base`.
+
+    Se `serie` vier vazia (falha de rede), usa `fallback_anual` (mapeado por
+    ano) quando houver, senão preenche com NA — mesmo comportamento usado
+    tanto em `build_macroeconomicos` quanto em `build_setor_externo`.
+    """
+    if serie.empty:
+        base[col] = base["ano"].map(fallback_anual) if fallback_anual else pd.NA
+        return base
+    s = serie.copy()
+    s["ano"] = s["data_referencia"].dt.year
+    s["mes"] = s["data_referencia"].dt.month
+    s = s.groupby(["ano", "mes"], as_index=False)["valor"].agg(agg)
+    if divisor != 1.0:
+        s["valor"] = s["valor"] / divisor
+    return base.merge(s.rename(columns={"valor": col}), on=["ano", "mes"], how="left")
+
+
 def build_macroeconomicos() -> pd.DataFrame:
     """Tabela mensal: IPCA, Selic, PIB var% trimestral (BCB ao vivo + âncora PIB)."""
     ipca_m = fetch_bcb_sgs(433, DATA_INICIO, DATA_FIM)
@@ -182,20 +208,9 @@ def build_macroeconomicos() -> pd.DataFrame:
     df["mes"] = df["data_referencia"].dt.month
     df["trimestre"] = (df["mes"] - 1) // 3 + 1
 
-    def _merge_valor(base: pd.DataFrame, serie: pd.DataFrame, col: str) -> pd.DataFrame:
-        if serie.empty:
-            base[col] = pd.NA
-            return base
-        s = serie.copy()
-        s["ano"] = s["data_referencia"].dt.year
-        s["mes"] = s["data_referencia"].dt.month
-        s = s.groupby(["ano", "mes"], as_index=False)["valor"].mean()
-        base = base.merge(s.rename(columns={"valor": col}), on=["ano", "mes"], how="left")
-        return base
-
-    df = _merge_valor(df, ipca_m, "ipca_mensal_pct")
-    df = _merge_valor(df, ipca_12m, "ipca_acum_12m_pct")
-    df = _merge_valor(df, selic, "taxa_selic_meta_pct")
+    df = _merge_serie_mensal(df, ipca_m, "ipca_mensal_pct")
+    df = _merge_serie_mensal(df, ipca_12m, "ipca_acum_12m_pct")
+    df = _merge_serie_mensal(df, selic, "taxa_selic_meta_pct")
 
     df["periodo"] = df["ano"].astype(str) + "-Q" + df["trimestre"].astype(str)
     df["pib_var_pct_trim"] = df.apply(
@@ -258,34 +273,9 @@ def build_setor_externo() -> pd.DataFrame:
     df["mes"] = df["data_referencia"].dt.month
     df["trimestre"] = (df["mes"] - 1) // 3 + 1
 
-    if not cambio.empty:
-        c = cambio.copy()
-        c["ano"] = c["data_referencia"].dt.year
-        c["mes"] = c["data_referencia"].dt.month
-        c = c.groupby(["ano", "mes"], as_index=False)["valor"].mean()
-        df = df.merge(c.rename(columns={"valor": "cambio_brl_usd"}), on=["ano", "mes"], how="left")
-    else:
-        df["cambio_brl_usd"] = df["ano"].map(CAMBIO_ANUAL_FALLBACK)
-
-    if not reservas.empty:
-        r = reservas.copy()
-        r["ano"] = r["data_referencia"].dt.year
-        r["mes"] = r["data_referencia"].dt.month
-        r = r.groupby(["ano", "mes"], as_index=False)["valor"].mean()
-        df = df.merge((r.assign(valor=r["valor"] / 1000.0)).rename(columns={"valor": "reservas_internacionais_usd_bi"}),
-                       on=["ano", "mes"], how="left")
-    else:
-        df["reservas_internacionais_usd_bi"] = pd.NA
-
-    if not balanca.empty:
-        b = balanca.copy()
-        b["ano"] = b["data_referencia"].dt.year
-        b["mes"] = b["data_referencia"].dt.month
-        b = b.groupby(["ano", "mes"], as_index=False)["valor"].sum()
-        df = df.merge((b.assign(valor=b["valor"] / 1000.0)).rename(columns={"valor": "balanca_comercial_usd_bi"}),
-                       on=["ano", "mes"], how="left")
-    else:
-        df["balanca_comercial_usd_bi"] = pd.NA
+    df = _merge_serie_mensal(df, cambio, "cambio_brl_usd", fallback_anual=CAMBIO_ANUAL_FALLBACK)
+    df = _merge_serie_mensal(df, reservas, "reservas_internacionais_usd_bi", divisor=1000.0)
+    df = _merge_serie_mensal(df, balanca, "balanca_comercial_usd_bi", agg="sum", divisor=1000.0)
 
     df["divida_publica_pct_pib"] = df["ano"].map(DIVIDA_PIB_ANUAL)
     return df
