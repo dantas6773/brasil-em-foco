@@ -116,6 +116,11 @@ simples dessas variáveis — regularizada ou não — captura essa mudança.
   foram conferidos e batem com os números citados na documentação original do hackathon, mas a coleta em
   si (Fundamentus → CSV) não foi reauditada nesta reconstrução — diferente do arquivo de EBITDA/Receita
   do material original, que foi deliberadamente excluído por conter dados sintéticos assumidos para bancos.
+  Fizemos apenas uma checagem de plausibilidade contra fatos históricos conhecidos (não uma auditoria de
+  fonte primária): o CSV mostra margem líquida de commodities em -94,8% no 2016-Q1 — consistente com o
+  período em que petróleo e minério de ferro atingiram juntos suas mínimas históricas da década — e ROA do
+  varejo caindo a quase zero no 2020-Q2 (lockdown) seguido de forte recuperação no 2020-Q3 (retomada do
+  e-commerce). Os padrões batem com a história conhecida; os valores exatos, não conferimos linha a linha.
 - Margem líquida não está disponível para o setor Financeiro na base de origem (bancos têm estrutura de
   receita não diretamente comparável a margem sobre vendas — deixado em branco, não estimado).
 - PIB trimestral, desemprego, formalização e distribuição de renda usam séries ancoradas, não busca ao
