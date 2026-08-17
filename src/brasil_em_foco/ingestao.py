@@ -20,6 +20,8 @@ import requests
 
 ANO_INICIO = 2014
 ANO_FIM = 2024
+DATA_INICIO = f"{ANO_INICIO}-01-01"
+DATA_FIM = f"{ANO_FIM}-12-31"
 
 BCB_SGS_URL = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.{serie}/dados"
 
@@ -170,11 +172,11 @@ CAMBIO_ANUAL_FALLBACK = {
 
 def build_macroeconomicos() -> pd.DataFrame:
     """Tabela mensal: IPCA, Selic, PIB var% trimestral (BCB ao vivo + âncora PIB)."""
-    ipca_m = fetch_bcb_sgs(433, "2014-01-01", "2024-12-31")
-    ipca_12m = fetch_bcb_sgs(13522, "2014-01-01", "2024-12-31")
-    selic = fetch_bcb_sgs(432, "2014-01-01", "2024-12-31")
+    ipca_m = fetch_bcb_sgs(433, DATA_INICIO, DATA_FIM)
+    ipca_12m = fetch_bcb_sgs(13522, DATA_INICIO, DATA_FIM)
+    selic = fetch_bcb_sgs(432, DATA_INICIO, DATA_FIM)
 
-    meses = pd.date_range("2014-01-01", "2024-12-01", freq="MS")
+    meses = pd.date_range(DATA_INICIO, f"{ANO_FIM}-12-01", freq="MS")
     df = pd.DataFrame({"data_referencia": meses})
     df["ano"] = df["data_referencia"].dt.year
     df["mes"] = df["data_referencia"].dt.month
@@ -246,11 +248,11 @@ def build_renda_distribuicao() -> pd.DataFrame:
 
 def build_setor_externo() -> pd.DataFrame:
     """Tabela mensal: câmbio, reservas, balança comercial (BCB ao vivo) + dívida/PIB (âncora)."""
-    cambio = fetch_bcb_sgs(1, "2014-01-01", "2024-12-31")
-    reservas = fetch_bcb_sgs(3546, "2014-01-01", "2024-12-31")
-    balanca = fetch_bcb_sgs(22707, "2014-01-01", "2024-12-31")
+    cambio = fetch_bcb_sgs(1, DATA_INICIO, DATA_FIM)
+    reservas = fetch_bcb_sgs(3546, DATA_INICIO, DATA_FIM)
+    balanca = fetch_bcb_sgs(22707, DATA_INICIO, DATA_FIM)
 
-    meses = pd.date_range("2014-01-01", "2024-12-01", freq="MS")
+    meses = pd.date_range(DATA_INICIO, f"{ANO_FIM}-12-01", freq="MS")
     df = pd.DataFrame({"data_referencia": meses})
     df["ano"] = df["data_referencia"].dt.year
     df["mes"] = df["data_referencia"].dt.month
@@ -305,12 +307,17 @@ def fetch_pib_var_trim_real(n_trimestres: int = 12) -> pd.DataFrame:
     trimestre que não é comparável à série usada para treinar o modelo.
     """
     url = f"https://apisidra.ibge.gov.br/values/t/1621/n1/all/v/584/p/last%20{n_trimestres}/c11255/90707"
-    try:
-        r = requests.get(url, timeout=20)
-        r.raise_for_status()
-        data = r.json()[1:]
-    except Exception:
-        return pd.DataFrame(columns=["periodo", "indice", "pib_var_pct_trim"])
+    data = None
+    for attempt in range(3):
+        try:
+            r = requests.get(url, timeout=20)
+            r.raise_for_status()
+            data = r.json()[1:]
+            break
+        except Exception:
+            if attempt == 2:
+                return pd.DataFrame(columns=["periodo", "indice", "pib_var_pct_trim"])
+            time.sleep(2**attempt)
 
     trimestre_map = {"01": 1, "02": 2, "03": 3, "04": 4}
     rows = []

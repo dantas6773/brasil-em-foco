@@ -7,7 +7,6 @@ para todos os pares em modo escuro) e cores de status para polaridade
 from __future__ import annotations
 
 import matplotlib.pyplot as plt
-import matplotlib.ticker as mticker
 
 SURFACE = "#1a1a19"
 INK_PRIMARY = "#ffffff"
@@ -54,8 +53,3 @@ def salvar(fig, caminho: str, fechar: bool = False):
     fig.savefig(caminho, dpi=160, facecolor=SURFACE, bbox_inches="tight", pad_inches=0.25)
     if fechar:
         plt.close(fig)
-
-
-def formatar_pct(ax, eixo="y"):
-    fmt = mticker.FormatStrFormatter("%.0f%%")
-    (ax.yaxis if eixo == "y" else ax.xaxis).set_major_formatter(fmt)
