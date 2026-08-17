@@ -297,6 +297,7 @@ def fetch_pib_var_trim_real(n_trimestres: int = 12) -> pd.DataFrame:
     trimestre que não é comparável à série usada para treinar o modelo.
     """
     url = f"https://apisidra.ibge.gov.br/values/t/1621/n1/all/v/584/p/last%20{n_trimestres}/c11255/90707"
+    vazio = pd.DataFrame(columns=["periodo", "indice", "pib_var_pct_trim"])
     data = None
     for attempt in range(3):
         try:
@@ -306,8 +307,11 @@ def fetch_pib_var_trim_real(n_trimestres: int = 12) -> pd.DataFrame:
             break
         except Exception:
             if attempt == 2:
-                return pd.DataFrame(columns=["periodo", "indice", "pib_var_pct_trim"])
+                return vazio
             time.sleep(2**attempt)
+
+    if not data:
+        return vazio
 
     trimestre_map = {"01": 1, "02": 2, "03": 3, "04": 4}
     rows = []

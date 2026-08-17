@@ -23,10 +23,19 @@ import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.decomposition import PCA
 from sklearn.linear_model import LinearRegression, Ridge
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score, silhouette_score
+from sklearn.metrics import (
+    mean_absolute_error,
+    mean_squared_error,
+    r2_score,
+    silhouette_score,
+)
 from sklearn.preprocessing import StandardScaler
 
 HOLDOUT_TRIMESTRES = 8  # 2023-Q1 a 2024-Q4
+
+
+def _rmse(y_real, y_previsto) -> float:
+    return mean_squared_error(y_real, y_previsto) ** 0.5
 
 
 # ─────────────────────────────────────────────────────────────────────────
@@ -50,7 +59,7 @@ def treinar_prophet_pib(df_gold: pd.DataFrame, changepoint_prior_scale: float) -
     pred_teste = forecast_holdout.tail(HOLDOUT_TRIMESTRES)["yhat"].to_numpy()
     real_teste = teste["y"].to_numpy()
     mae = mean_absolute_error(real_teste, pred_teste)
-    rmse = mean_squared_error(real_teste, pred_teste) ** 0.5
+    rmse = _rmse(real_teste, pred_teste)
 
     # Refit com todos os dados para a projeção real 2025-2026
     m_full = Prophet(changepoint_prior_scale=changepoint_prior_scale, interval_width=0.8)
@@ -99,7 +108,7 @@ def testar_prophet_com_regressores(df_gold: pd.DataFrame, changepoint_prior_scal
     forecast = m.predict(teste[["ds", "cambio_brl_usd", "juros_real_pct"]])
 
     mae = mean_absolute_error(teste["y"], forecast["yhat"])
-    rmse = mean_squared_error(teste["y"], forecast["yhat"]) ** 0.5
+    rmse = _rmse(teste["y"], forecast["yhat"])
     return {"holdout_mae": mae, "holdout_rmse": rmse}
 
 
@@ -116,7 +125,7 @@ def validar_forecast_vs_real(previsao_futura: pd.DataFrame, pib_real: pd.DataFra
         return {"n_trimestres": 0}
 
     mae = mean_absolute_error(comparado["pib_var_pct_trim_real"], comparado["yhat"])
-    rmse = mean_squared_error(comparado["pib_var_pct_trim_real"], comparado["yhat"]) ** 0.5
+    rmse = _rmse(comparado["pib_var_pct_trim_real"], comparado["yhat"])
     return {
         "n_trimestres": len(comparado),
         "mae": mae,
@@ -211,7 +220,7 @@ def treinar_regressao_desemprego(df_gold: pd.DataFrame) -> dict:
     baseline = LinearRegression().fit(X_treino, y_treino)
     r2_treino_base = r2_score(y_treino, baseline.predict(X_treino))
     r2_teste_base = r2_score(y_teste, baseline.predict(X_teste))
-    rmse_teste_base = mean_squared_error(y_teste, baseline.predict(X_teste)) ** 0.5
+    rmse_teste_base = _rmse(y_teste, baseline.predict(X_teste))
 
     # --- Melhorado: Ridge + dummies de período de choque ---
     df_dummies = pd.get_dummies(df["choque_periodo"], prefix="choque", drop_first=True)
@@ -224,13 +233,11 @@ def treinar_regressao_desemprego(df_gold: pd.DataFrame) -> dict:
     ridge = Ridge(alpha=1.0).fit(treino_m[cols_melhorado], treino_m["taxa_desocupacao_pct"])
     r2_treino_melhorado = r2_score(treino_m["taxa_desocupacao_pct"], ridge.predict(treino_m[cols_melhorado]))
     r2_teste_melhorado = r2_score(teste_m["taxa_desocupacao_pct"], ridge.predict(teste_m[cols_melhorado]))
-    rmse_teste_melhorado = mean_squared_error(
-        teste_m["taxa_desocupacao_pct"], ridge.predict(teste_m[cols_melhorado])
-    ) ** 0.5
+    rmse_teste_melhorado = _rmse(teste_m["taxa_desocupacao_pct"], ridge.predict(teste_m[cols_melhorado]))
 
     return {
         "baseline": {
-            "coeficientes": dict(zip(FEATURES_REGRESSAO, baseline.coef_)),
+            "coeficientes": dict(zip(FEATURES_REGRESSAO, baseline.coef_, strict=True)),
             "intercepto": baseline.intercept_,
             "r2_treino": r2_treino_base,
             "r2_teste": r2_teste_base,
@@ -238,7 +245,7 @@ def treinar_regressao_desemprego(df_gold: pd.DataFrame) -> dict:
         },
         "melhorado": {
             "features": cols_melhorado,
-            "coeficientes": dict(zip(cols_melhorado, ridge.coef_)),
+            "coeficientes": dict(zip(cols_melhorado, ridge.coef_, strict=True)),
             "intercepto": ridge.intercept_,
             "r2_treino": r2_treino_melhorado,
             "r2_teste": r2_teste_melhorado,
